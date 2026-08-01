@@ -1,0 +1,18 @@
+owner       = "adarsh"
+name_prefix = "ha3tier"
+environment = "lab"
+region      = "ap-south-1"
+
+# Keep lab cheap: 2x t3.micro, Single-AZ RDS, one NAT.
+instance_type    = "t3.micro"
+asg_min          = 2
+asg_desired      = 2
+asg_max          = 4
+db_instance_class = "db.t3.micro"
+db_multi_az      = false   # true only on failover demo day
+enable_nat_gateway     = true
+enable_cloudfront_waf  = true
+
+# Optional: custom ACM on the ALB (cert must be in ap-south-1)
+enable_alb_https    = false
+alb_certificate_arn = ""

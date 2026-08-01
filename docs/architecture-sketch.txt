@@ -1,0 +1,23 @@
+Internet
+   |
+Route 53 (optional custom domain)
+   |
+CloudFront + ACM (default cert) + AWS WAF
+   |
+   +-- /static/* --> S3 (private, OAC)
+   |
+   +-- /* --> ALB (public subnets, 2 AZs)
+                 |
+        +--------+--------+
+        |                 |
+   EC2 PHP (AZ-a)    EC2 PHP (AZ-b)     <- private app subnets, ASG
+        |                 |
+        +--------+--------+
+                 |
+          RDS MySQL (+ Multi-AZ on demo day)
+                 |
+          private DB subnets — no internet route
+
+NAT Gateway (single) <- egress for app tier only
+Secrets Manager <- DB credentials
+SSM Session Manager <- shell (no SSH)

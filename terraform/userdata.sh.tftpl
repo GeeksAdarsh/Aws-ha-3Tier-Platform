@@ -1,0 +1,62 @@
+#!/bin/bash
+set -euo pipefail
+
+# Amazon Linux 2023 — Apache + PHP + demo app
+dnf update -y
+dnf install -y httpd php php-cli php-pdo php-mysqlnd jq aws-cli
+
+systemctl enable httpd
+systemctl start httpd
+
+install -d -o apache -g apache /var/www/html /var/www
+
+# App files are baked by Terraform templatefile from ../app
+cat > /var/www/html/health.php <<'PHP'
+${health_php}
+PHP
+
+cat > /var/www/html/index.php <<'PHP'
+${index_php}
+PHP
+
+cat > /var/www/html/config.php <<'PHP'
+${config_php}
+PHP
+
+install -d -o apache -g apache /var/www/html/static
+cat > /var/www/html/static/style.css <<'CSS'
+${style_css}
+CSS
+
+# Pull DB credentials from Secrets Manager (instance role)
+SECRET_JSON=$(aws secretsmanager get-secret-value \
+  --secret-id "${secret_arn}" \
+  --region "${region}" \
+  --query SecretString --output text)
+
+DB_HOST=$(echo "$SECRET_JSON" | jq -r .host)
+DB_PORT=$(echo "$SECRET_JSON" | jq -r .port)
+DB_NAME=$(echo "$SECRET_JSON" | jq -r .dbname)
+DB_USER=$(echo "$SECRET_JSON" | jq -r .username)
+DB_PASS=$(echo "$SECRET_JSON" | jq -r .password)
+
+cat > /var/www/config.local.php <<PHP
+<?php
+return [
+  'host' => '$DB_HOST',
+  'port' => (int) '$DB_PORT',
+  'name' => '$DB_NAME',
+  'user' => '$DB_USER',
+  'pass' => '$DB_PASS',
+];
+PHP
+chown apache:apache /var/www/config.local.php
+chmod 640 /var/www/config.local.php
+
+# Prefer index.php
+cat > /etc/httpd/conf.d/prefer-php.conf <<'CONF'
+DirectoryIndex index.php index.html
+CONF
+
+systemctl restart httpd
+echo "userdata complete" > /var/log/ha3tier-userdata.log
