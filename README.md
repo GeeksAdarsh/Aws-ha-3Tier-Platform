@@ -18,7 +18,7 @@ Built entirely with **Terraform**. Swap `app/` for your real PHP application whe
 
 ## Architecture
 
-![HA 3-Tier Web Platform](docs/Architecture.png)
+![HA 3-Tier Web Platform](Architecture.png)
 
 | Step | What happens |
 |---|---|
